@@ -9,13 +9,13 @@ defmodule Aviary.DailyWire.Progress do
   @seconds_per_minute 60
 
   schema "daily_wire_progress" do
-    field(:user_id, :string, primary_key: true)
-    field(:slug, :string, primary_key: true)
-    field(:position, :float, default: 0.0)
-    field(:duration, :float, default: 0.0)
-    field(:watched, :boolean, default: false)
-    field(:session_id, :string)
-    field(:sequence, :integer, default: -1)
+    field :user_id, :string, primary_key: true
+    field :slug, :string, primary_key: true
+    field :position, :float, default: 0.0
+    field :duration, :float, default: 0.0
+    field :watched, :boolean, default: false
+    field :session_id, :string
+    field :sequence, :integer, default: -1
   end
 
   def for_episodes(user_id, episodes) do

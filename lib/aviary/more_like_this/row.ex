@@ -8,9 +8,9 @@ defmodule Aviary.MoreLikeThis.Row do
   import Ecto.Changeset
 
   schema "more_like_this_rows" do
-    field(:kind, :string)
-    field(:tmdb_id, :string)
-    field(:items, {:array, :map})
+    field :kind, :string
+    field :tmdb_id, :string
+    field :items, {:array, :map}
 
     timestamps()
   end

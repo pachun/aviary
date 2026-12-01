@@ -89,6 +89,7 @@ defmodule Aviary.WatchProgress do
     case Regex.run(~r/^(?:(\d+)\.)?(\d+):(\d+):(\d+)/, str) do
       [_, day_str, h_str, m_str, s_str] ->
         days = if day_str == "" or is_nil(day_str), do: 0, else: String.to_integer(day_str)
+
         days * 86_400 +
           String.to_integer(h_str) * 3600 +
           String.to_integer(m_str) * 60 +
@@ -109,6 +110,7 @@ defmodule Aviary.WatchProgress do
   # truncate) so 89s → 1 → "about a minute" and 91s → 2 → "roughly 2".
   defp duration_phrase(seconds) when seconds < 60, do: "Less than a minute"
   defp duration_phrase(seconds) when seconds <= 90, do: "About a minute"
+
   defp duration_phrase(seconds) when seconds < 3600 do
     "Roughly #{round(seconds / 60)} minutes"
   end

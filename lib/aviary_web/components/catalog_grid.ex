@@ -32,17 +32,19 @@ defmodule AviaryWeb.Components.CatalogGrid do
         src={"/image/#{@item.id}"}
         alt={@item.title}
         loading="lazy"
-        class={[
-          "aspect-[2/3] w-full object-cover rounded-sm bg-rule",
-          # ring-inset renders the ring INSIDE the image box rather
-          # than 2px outset. Outset rings get clipped by the sticky
-          # sub-nav above the grid as items scroll under it — the top
-          # 2px of an item's ring disappears behind the bg-paper of
-          # the nav. Inset keeps the ring fully within the image
-          # bounds; reads as a framing line on the artwork.
-          "ring-2 ring-inset ring-transparent transition-all duration-200",
-          "group-hover:ring-oxblood group-focus-visible:ring-oxblood"
-        ]}
+        class={
+          [
+            "aspect-[2/3] w-full object-cover rounded-sm bg-rule",
+            # ring-inset renders the ring INSIDE the image box rather
+            # than 2px outset. Outset rings get clipped by the sticky
+            # sub-nav above the grid as items scroll under it — the top
+            # 2px of an item's ring disappears behind the bg-paper of
+            # the nav. Inset keeps the ring fully within the image
+            # bounds; reads as a framing line on the artwork.
+            "ring-2 ring-inset ring-transparent transition-all duration-200",
+            "group-hover:ring-oxblood group-focus-visible:ring-oxblood"
+          ]
+        }
       />
     </a>
     """
@@ -81,7 +83,11 @@ defmodule AviaryWeb.Components.CatalogGrid do
       </span>
       <span class="flex items-center gap-2">
         <img
-          src={if @rating.audience >= 60, do: "/images/rt_aud_fresh.svg", else: "/images/rt_aud_rotten.svg"}
+          src={
+            if @rating.audience >= 60,
+              do: "/images/rt_aud_fresh.svg",
+              else: "/images/rt_aud_rotten.svg"
+          }
           alt={if @rating.audience >= 60, do: "Audience Liked", else: "Audience Disliked"}
           class="size-5 shrink-0"
         />

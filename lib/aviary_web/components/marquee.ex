@@ -404,7 +404,8 @@ defmodule AviaryWeb.Components.Marquee do
   defp dismiss_kind(%{kind: kind}), do: to_string(kind)
 
   defp dismiss_confirm("dismiss_recommendation"),
-    do: "Remove this recommendation? You won't see it again — even if someone else recommends the same thing."
+    do:
+      "Remove this recommendation? You won't see it again — even if someone else recommends the same thing."
 
   defp dismiss_confirm(_),
     do:

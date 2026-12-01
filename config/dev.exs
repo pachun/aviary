@@ -40,7 +40,10 @@ config :aviary, AviaryWeb.Endpoint,
     # auto-probing for it), revert to the upstream form:
     #
     #   tailwind: {Tailwind, :install_and_run, [:aviary, ~w(--watch)]}
-    bash: ["-c", "mix tailwind aviary --watch 2>&1 | grep --line-buffered -v 'watchman: command not found'"]
+    bash: [
+      "-c",
+      "mix tailwind aviary --watch 2>&1 | grep --line-buffered -v 'watchman: command not found'"
+    ]
   ]
 
 # ## SSL Support

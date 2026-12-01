@@ -64,7 +64,9 @@ defmodule Aviary.TmdbImageCache do
             File.write!(cache_file, body)
           rescue
             e ->
-              Logger.warning("tmdb_image_cache write failed path=#{cache_file} error=#{inspect(e)}")
+              Logger.warning(
+                "tmdb_image_cache write failed path=#{cache_file} error=#{inspect(e)}"
+              )
           end
         end)
 

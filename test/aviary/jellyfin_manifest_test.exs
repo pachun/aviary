@@ -76,7 +76,9 @@ defmodule Aviary.JellyfinManifestTest do
       )
 
     rewritten = Aviary.Jellyfin.rewrite_manifest(amazon_style, @item, @token, true)
-    renditions = rewritten |> String.split("\n") |> Enum.filter(&String.contains?(&1, "TYPE=SUBTITLES"))
+
+    renditions =
+      rewritten |> String.split("\n") |> Enum.filter(&String.contains?(&1, "TYPE=SUBTITLES"))
 
     assert length(renditions) == 2
     assert hd(renditions) =~ ~s(NAME="English",DEFAULT=YES)
@@ -88,10 +90,26 @@ defmodule Aviary.JellyfinManifestTest do
 
   test "prefer_full_dialogue drops forced tracks and ranks plain dialogue above SDH" do
     forced = %{"Index" => 2, "IsForced" => true, "DisplayTitle" => "Forced - English"}
-    sdh = %{"Index" => 3, "IsForced" => false, "DisplayTitle" => "SDH - English - Hearing Impaired"}
-    plain = %{"Index" => 4, "IsForced" => false, "DisplayTitle" => "English"}
-    flagged_sdh = %{"Index" => 5, "IsForced" => false, "IsHearingImpaired" => true, "DisplayTitle" => "English"}
 
-    assert Aviary.Jellyfin.prefer_full_dialogue([forced, sdh, flagged_sdh, plain]) == [plain, sdh, flagged_sdh]
+    sdh = %{
+      "Index" => 3,
+      "IsForced" => false,
+      "DisplayTitle" => "SDH - English - Hearing Impaired"
+    }
+
+    plain = %{"Index" => 4, "IsForced" => false, "DisplayTitle" => "English"}
+
+    flagged_sdh = %{
+      "Index" => 5,
+      "IsForced" => false,
+      "IsHearingImpaired" => true,
+      "DisplayTitle" => "English"
+    }
+
+    assert Aviary.Jellyfin.prefer_full_dialogue([forced, sdh, flagged_sdh, plain]) == [
+             plain,
+             sdh,
+             flagged_sdh
+           ]
   end
 end
