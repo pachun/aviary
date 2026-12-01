@@ -59,6 +59,7 @@ defmodule Aviary.Jellyfin do
         Fields: "ProductionYear,ProviderIds"
       )
       |> Map.fetch!("Items")
+      |> tap(&Aviary.MetadataRepair.movies_listed/1)
     end)
   end
 
@@ -600,6 +601,19 @@ defmodule Aviary.Jellyfin do
       ImageRefreshMode: "FullRefresh",
       ReplaceAllMetadata: true,
       ReplaceAllImages: true
+    )
+  end
+
+  @doc """
+  Reads an item's file again for its streams and runtime, keeping the
+  metadata and images Jellyfin already has.
+  """
+  def reread_file(item_id, auth) do
+    post_refresh(item_id, auth,
+      MetadataRefreshMode: "FullRefresh",
+      ImageRefreshMode: "Default",
+      ReplaceAllMetadata: false,
+      ReplaceAllImages: false
     )
   end
 

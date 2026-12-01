@@ -58,12 +58,13 @@ defmodule Aviary.Catalog do
   defp resolve_movie(id, auth) do
     cond do
       jellyfin_id?(id) -> {:library, id}
-      jellyfin_id = lookup_jellyfin_id_for_movie_tmdb(id, auth) -> {:library, jellyfin_id}
+      jellyfin_id = jellyfin_movie_id(id, auth) -> {:library, jellyfin_id}
       true -> {:discover, id}
     end
   end
 
-  defp lookup_jellyfin_id_for_movie_tmdb(tmdb_id, auth) do
+  @doc "The Jellyfin id of the movie with this TMDB id, or nil when Jellyfin doesn't list it."
+  def jellyfin_movie_id(tmdb_id, auth) do
     Aviary.Jellyfin.list_movies(auth)
     |> Enum.find(&(get_in(&1, ["ProviderIds", "Tmdb"]) == tmdb_id))
     |> case do

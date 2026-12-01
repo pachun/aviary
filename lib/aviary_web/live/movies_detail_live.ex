@@ -114,7 +114,7 @@ defmodule AviaryWeb.MoviesDetailLive do
         assign(socket, :download_seen, true)
 
       state == :imported ->
-        Aviary.ImportNudge.library(user)
+        Aviary.ImportNudge.movie_polled(movie.tmdb_id, socket.assigns.radarr_status, user)
 
         # Force-invalidate the movies cache and re-resolve via Catalog
         # so the moment Jellyfin sees the file, this LV swaps to the

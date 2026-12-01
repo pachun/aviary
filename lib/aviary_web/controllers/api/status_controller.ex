@@ -28,7 +28,8 @@ defmodule AviaryWeb.API.StatusController do
     overlays = DownloadState.episode_overlays(status)
 
     kinds = Enum.map(Map.values(overlays), & &1.kind)
-    nudge_downloads(:sonarr, kinds, fn -> Aviary.ImportNudge.imported_show(tmdb_id, user) end)
+    nudge_downloader(:sonarr, kinds)
+    if "imported" in kinds, do: Aviary.ImportNudge.imported_show(tmdb_id, user)
 
     json(conn, %{
       overall: DownloadState.serialize(overall),
@@ -49,7 +50,8 @@ defmodule AviaryWeb.API.StatusController do
     state = DownloadState.movie_state(status)
 
     kinds = [DownloadState.serialize(state).kind]
-    nudge_downloads(:radarr, kinds, fn -> Aviary.ImportNudge.library(user) end)
+    nudge_downloader(:radarr, kinds)
+    Aviary.ImportNudge.movie_polled(tmdb_id, status, user)
 
     json(conn, %{
       overall: DownloadState.serialize(state),
@@ -62,16 +64,15 @@ defmodule AviaryWeb.API.StatusController do
   # wait on Jellyfin's scheduled scan. A download in flight or finished
   # nudges the downloader to look at its queue again, so a file the
   # download client just finished is imported within seconds rather
-  # than on the downloader's own once-a-minute check; an import hands
-  # off to Aviary.ImportNudge, which paces its own requests to Jellyfin.
+  # than on the downloader's own once-a-minute check. Getting Jellyfin
+  # to notice the import is Aviary.ImportNudge's job, which paces its
+  # own requests to Jellyfin.
   @kinds_awaiting_the_downloader ["downloading", "verifying", "imported"]
 
-  defp nudge_downloads(downloader, kinds, nudge_jellyfin) do
+  defp nudge_downloader(downloader, kinds) do
     if Enum.any?(kinds, &(&1 in @kinds_awaiting_the_downloader)) do
       throttle({:dl_refresh, downloader}, 5_000, fn -> refresh_downloader(downloader) end)
     end
-
-    if "imported" in kinds, do: nudge_jellyfin.()
 
     :ok
   end

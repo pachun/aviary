@@ -12,19 +12,52 @@ defmodule Aviary.MetadataRepair do
   an exact-title identification for a series Jellyfin never matched.
   One attempt per item per day keeps an item TMDb genuinely has nothing
   for from being refetched on every page load.
+
+  The same goes for the file itself. A scan that reaches a file while
+  Sonarr or Radarr is still copying it reads no streams and no runtime,
+  and Jellyfin keeps that empty reading: the title then plays as an
+  endless live stream with no sound. A movie or episode listed without
+  a runtime has its file read again, retried sooner than a metadata
+  lookup because the copy may simply not have finished.
   """
   require Logger
 
   alias Aviary.Jellyfin
 
   @attempt_cooldown_ms :timer.hours(24)
+  @unread_file_cooldown_ms :timer.minutes(15)
+
+  @doc "Movies just came back from Jellyfin."
+  def movies_listed(movies) do
+    movies
+    |> Enum.filter(&unread_file?/1)
+    |> Enum.each(fn movie ->
+      attempt_once({:unread_file, movie["Id"]}, @unread_file_cooldown_ms, fn auth ->
+        Logger.info("metadata_repair: reading the file again for movie #{movie["Id"]}")
+        result = Jellyfin.reread_file(movie["Id"], auth)
+        Aviary.Cache.invalidate_match({:jellyfin_list_movies, :_})
+        result
+      end)
+    end)
+  end
 
   @doc "Episodes of one series just came back from Jellyfin."
   def episodes_listed(series_id, episodes) do
     episodes
+    |> Enum.filter(&unread_file?/1)
+    |> Enum.each(fn episode ->
+      attempt_once({:unread_file, episode["Id"]}, @unread_file_cooldown_ms, fn auth ->
+        Logger.info("metadata_repair: reading the file again for episode #{episode["Id"]}")
+        result = Jellyfin.reread_file(episode["Id"], auth)
+        Aviary.Cache.invalidate_match({:jellyfin_list_episodes, series_id, :_})
+        result
+      end)
+    end)
+
+    episodes
     |> Enum.filter(&bare_episode?/1)
     |> Enum.each(fn episode ->
-      attempt_once({:episode, episode["Id"]}, fn auth ->
+      attempt_once({:episode, episode["Id"]}, @attempt_cooldown_ms, fn auth ->
         repair_episode(series_id, episode, auth)
       end)
     end)
@@ -34,10 +67,15 @@ defmodule Aviary.MetadataRepair do
   def series_listed(series) do
     series
     |> Enum.filter(&unidentified_series?/1)
-    |> Enum.each(fn one -> attempt_once({:series, one["Id"]}, &identify_series(one, &1)) end)
+    |> Enum.each(fn one ->
+      attempt_once({:series, one["Id"]}, @attempt_cooldown_ms, &identify_series(one, &1))
+    end)
   end
 
   def bare_episode?(episode), do: missing_metadata?(episode) or missing_image?(episode)
+
+  def unread_file?(%{"LocationType" => "FileSystem"} = item), do: item["RunTimeTicks"] == nil
+  def unread_file?(_), do: false
 
   def unidentified_series?(%{"Type" => "Series"} = series), do: missing_metadata?(series)
   def unidentified_series?(_), do: false
@@ -95,13 +133,13 @@ defmodule Aviary.MetadataRepair do
 
   defp same_title?(_, _), do: false
 
-  defp attempt_once(key, repair) do
+  defp attempt_once(key, cooldown_ms, repair) do
     case Jellyfin.server_auth() do
       nil ->
         :ok
 
       auth ->
-        Aviary.Cache.fetch({:metadata_repair, key}, @attempt_cooldown_ms, fn ->
+        Aviary.Cache.fetch({:metadata_repair, key}, cooldown_ms, fn ->
           Task.Supervisor.start_child(Aviary.TaskSupervisor, fn -> repair.(auth) end)
           :attempted
         end)

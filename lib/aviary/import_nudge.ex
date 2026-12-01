@@ -78,6 +78,21 @@ defmodule Aviary.ImportNudge do
     end
   end
 
+  @doc """
+  A client is waiting on a movie's download and just read this status
+  from Radarr. Asks for a library scan only once Radarr holds the
+  finished file and Jellyfin doesn't list the movie. While Radarr is
+  still copying, a scan makes Jellyfin read a partial file: it records
+  no audio and no runtime and never looks again.
+  """
+  def movie_polled(tmdb_id, %{has_file: true}, auth) do
+    if Aviary.Catalog.jellyfin_movie_id(tmdb_id, auth) == nil, do: library(auth)
+
+    :ok
+  end
+
+  def movie_polled(_tmdb_id, _radarr_still_copying, _auth), do: :ok
+
   @doc "Something has files on disk that Jellyfin hasn't listed yet, and no narrower target is known."
   def library(auth) do
     throttle(:jellyfin_library_refresh, @polled_library_scan_cooldown_ms, fn ->
