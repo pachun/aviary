@@ -64,6 +64,32 @@ defmodule AviaryWeb.UserAuth do
   ## Plugs
 
   @doc """
+  Forgery protection for every browser request, except that a sign-in
+  form submitted with an outdated token goes back to /login instead of
+  ending on a bare "Forbidden". The token goes out of date whenever the
+  session it was issued for is replaced: a second press of Sign in
+  while the first is still loading, or a form the browser restored from
+  an earlier visit. Refreshing a rejected sign-in re-sends the same
+  form, so without the redirect there is no way out of the error page.
+  /login then forwards a signed-in user into the app and gives anyone
+  else a current form.
+  """
+  def protect_from_forgery_restarting_outdated_sign_ins(
+        %{method: "POST", request_path: "/login"} = conn,
+        opts
+      ) do
+    protect_from_forgery(conn, opts)
+  rescue
+    Plug.CSRFProtection.InvalidCSRFTokenError ->
+      conn
+      |> redirect(to: ~p"/login")
+      |> halt()
+  end
+
+  def protect_from_forgery_restarting_outdated_sign_ins(conn, opts),
+    do: protect_from_forgery(conn, opts)
+
+  @doc """
   Reads the session and assigns `current_user` to the conn. Always
   runs — protected routes still need require_authenticated_user.
   """

@@ -648,6 +648,23 @@ const MobileTopBar = {
   },
 }
 
+const signInForm = document.getElementById("sign-in-form")
+if (signInForm) {
+  const signInButton = signInForm.querySelector("button[type='submit']")
+  signInForm.addEventListener("submit", (event) => {
+    if (signInForm.dataset.submitted) {
+      event.preventDefault()
+      return
+    }
+    signInForm.dataset.submitted = "true"
+    signInButton.disabled = true
+  })
+  window.addEventListener("pageshow", () => {
+    delete signInForm.dataset.submitted
+    signInButton.disabled = false
+  })
+}
+
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,

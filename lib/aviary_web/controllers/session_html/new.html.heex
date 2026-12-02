@@ -23,7 +23,14 @@
       >
         {@custom_domain}
       </p>
-      <.form for={%{}} as={:login} action={~p"/login"} method="post" class="flex flex-col gap-3">
+      <.form
+        for={%{}}
+        as={:login}
+        id="sign-in-form"
+        action={~p"/login"}
+        method="post"
+        class="flex flex-col gap-3"
+      >
         <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />
 
         <input
@@ -53,7 +60,7 @@
 
         <button
           type="submit"
-          class="mt-2 bg-oxblood text-white font-sans text-xs tracking-[0.18em] uppercase font-medium px-7 py-3 rounded-sm cursor-pointer transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-oxblood/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+          class="mt-2 bg-oxblood text-white font-sans text-xs tracking-[0.18em] uppercase font-medium px-7 py-3 rounded-sm cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-60 disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-oxblood/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
         >
           Sign in
         </button>

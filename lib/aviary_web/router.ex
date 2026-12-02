@@ -4,6 +4,7 @@ defmodule AviaryWeb.Router do
   import AviaryWeb.UserAuth,
     only: [
       fetch_current_user: 2,
+      protect_from_forgery_restarting_outdated_sign_ins: 2,
       redirect_if_user_is_authenticated: 2,
       require_authenticated_user: 2
     ]
@@ -13,7 +14,7 @@ defmodule AviaryWeb.Router do
     plug :fetch_session
     plug :fetch_live_flash
     plug :put_root_layout, html: {AviaryWeb.Layouts, :root}
-    plug :protect_from_forgery
+    plug :protect_from_forgery_restarting_outdated_sign_ins
     plug :put_secure_browser_headers
     plug :fetch_current_user
   end
