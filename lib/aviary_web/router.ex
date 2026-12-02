@@ -153,7 +153,9 @@ defmodule AviaryWeb.Router do
   scope "/", AviaryWeb do
     pipe_through [:browser, :require_authenticated_user]
 
-    get "/", PageController, :home
+    live_session :landing, on_mount: [{AviaryWeb.UserAuth, :mount_current_user}] do
+      live "/", LandingLive, :index
+    end
 
     live_session :authenticated,
       on_mount: [{AviaryWeb.UserAuth, :require_authenticated}] do

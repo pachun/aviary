@@ -23,14 +23,11 @@ defmodule AviaryWeb.UserAuth do
   @doc """
   Stores the user in the session and redirects to the post-login
   destination: the path stored under :return_to if they were sent to
-  login from a protected route, otherwise the first nav section that's
-  actually visible to them (home, else library, else discover) so a
-  new user with no content doesn't land on an empty /home.
+  login from a protected route, otherwise the root, which forwards
+  them to the first nav section that's actually visible to them.
   """
   def log_in_user(conn, user) do
-    return_to =
-      get_session(conn, :user_return_to) ||
-        Aviary.Nav.landing_path(Aviary.Nav.visibility(user))
+    return_to = get_session(conn, :user_return_to) || ~p"/"
 
     conn
     |> renew_session()
@@ -127,13 +124,12 @@ defmodule AviaryWeb.UserAuth do
 
   @doc """
   Redirects an already-logged-in user away from the /login form to
-  their first visible nav section (home, else library, else discover),
-  so they don't land on an empty /home.
+  the root, which forwards them to their first visible nav section.
   """
   def redirect_if_user_is_authenticated(conn, _opts) do
-    if user = conn.assigns[:current_user] do
+    if conn.assigns[:current_user] do
       conn
-      |> redirect(to: Aviary.Nav.landing_path(Aviary.Nav.visibility(user)))
+      |> redirect(to: ~p"/")
       |> halt()
     else
       conn
