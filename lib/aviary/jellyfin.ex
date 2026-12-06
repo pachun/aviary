@@ -1204,8 +1204,8 @@ defmodule Aviary.Jellyfin do
   # genuinely-remote viewers arriving through Cloudflare.
   @max_streaming_bitrate 8_000_000
 
-  def hls_url(item_id, auth, _audio_stream_index \\ nil) do
-    query = URI.encode_query(transcode_params(item_id, auth, nil))
+  def hls_url(item_id, auth, audio_stream_index \\ nil) do
+    query = URI.encode_query(transcode_params(item_id, auth, nil, audio_stream_index))
     "#{public_url()}/Videos/#{item_id}/master.m3u8?#{query}"
   end
 
@@ -1214,7 +1214,11 @@ defmodule Aviary.Jellyfin do
   # `subtitle_index` is given, Jellyfin includes the item's subtitle
   # streams as in-manifest HLS renditions (SubtitleMethod=Hls); nil
   # omits subtitles entirely.
-  defp transcode_params(item_id, auth, subtitle_index) do
+  #
+  # `audio_stream_index` names the track to play. Left out, Jellyfin
+  # plays whichever track the file flags as its default, which on a
+  # multi-language release is often not English.
+  defp transcode_params(item_id, auth, subtitle_index, audio_stream_index) do
     session_id = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
 
     # Video bitrate target — leaves ~500 Kbps headroom for audio
@@ -1251,16 +1255,23 @@ defmodule Aviary.Jellyfin do
       "TranscodingMaxAudioChannels" => "2"
     }
 
-    case subtitle_index do
-      nil ->
-        base
+    base
+    |> with_audio_stream(audio_stream_index)
+    |> with_subtitle_renditions(subtitle_index)
+  end
 
-      idx ->
-        Map.merge(base, %{
-          "SubtitleStreamIndex" => Integer.to_string(idx),
-          "SubtitleMethod" => "Hls"
-        })
-    end
+  defp with_audio_stream(params, nil), do: params
+
+  defp with_audio_stream(params, audio_stream_index),
+    do: Map.put(params, "AudioStreamIndex", Integer.to_string(audio_stream_index))
+
+  defp with_subtitle_renditions(params, nil), do: params
+
+  defp with_subtitle_renditions(params, subtitle_index) do
+    Map.merge(params, %{
+      "SubtitleStreamIndex" => Integer.to_string(subtitle_index),
+      "SubtitleMethod" => "Hls"
+    })
   end
 
   @doc """
@@ -1287,7 +1298,11 @@ defmodule Aviary.Jellyfin do
         _ -> nil
       end
 
-    query = URI.encode_query(transcode_params(item_id, auth, subtitle_index))
+    audio_stream_index = item_id |> audio_streams(auth) |> default_audio_index()
+
+    query =
+      URI.encode_query(transcode_params(item_id, auth, subtitle_index, audio_stream_index))
+
     url = "#{base_url()}/Videos/#{item_id}/master.m3u8?#{query}"
 
     case Req.get(url,
