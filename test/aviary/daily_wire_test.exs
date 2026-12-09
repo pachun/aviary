@@ -9,6 +9,8 @@ defmodule Aviary.DailyWireTest do
       Path.join(System.tmp_dir!(), "aviary-daily-wire-#{System.unique_integer([:positive])}")
 
     Aviary.Repo.delete_all(Aviary.DailyWire.Progress)
+    Aviary.Repo.delete_all(Aviary.SectionAccess.Grant)
+    Aviary.SectionAccess.give("owner", %{nhl: false, daily_wire: true})
     File.mkdir_p!(directory)
     path = Path.join(directory, "tokens.json")
     previous_path = Application.get_env(:aviary, :daily_wire_token_file)
@@ -27,15 +29,14 @@ defmodule Aviary.DailyWireTest do
     tokens = %{
       "access_token" => "current-access",
       "refresh_token" => "current-refresh",
-      "expires_at" => System.system_time(:second) + 172_800,
-      "allowed_user_ids" => ["owner"]
+      "expires_at" => System.system_time(:second) + 172_800
     }
 
     File.write!(path, Jason.encode!(tokens))
     %{path: path, tokens: tokens, user: %{id: "owner"}}
   end
 
-  test "only the connected account can browse or play", %{user: user} do
+  test "only an account given Daily Wire can browse or play", %{user: user} do
     assert DailyWire.allowed?(user)
     refute DailyWire.allowed?(%{id: "someone-else"})
 
@@ -83,7 +84,6 @@ defmodule Aviary.DailyWireTest do
     refute_received :renewed
     saved = path |> File.read!() |> Jason.decode!()
     assert saved["refresh_token"] == "rotated-refresh"
-    assert saved["allowed_user_ids"] == ["owner"]
     assert Bitwise.band(File.stat!(path).mode, 0o777) == 0o600
   end
 

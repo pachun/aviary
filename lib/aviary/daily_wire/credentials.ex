@@ -11,14 +11,7 @@ defmodule Aviary.DailyWire.Credentials do
 
   def access_token, do: GenServer.call(__MODULE__, :access_token, @call_timeout_ms)
 
-  def allowed?(%{id: id}) do
-    case read() do
-      {:ok, %{"allowed_user_ids" => ids}} when is_list(ids) -> id in ids or "*" in ids
-      _ -> false
-    end
-  end
-
-  def allowed?(_), do: false
+  def connected?, do: match?({:ok, _tokens}, read())
 
   def read do
     with path when is_binary(path) <- path(),

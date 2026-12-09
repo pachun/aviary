@@ -12,7 +12,10 @@ defmodule Aviary.DailyWire do
   @cursor_max_age_seconds 86_400
 
   def shows, do: @shows
-  def allowed?(user), do: Credentials.allowed?(user)
+  def connected?, do: Credentials.connected?()
+
+  def allowed?(%{id: id}), do: connected?() and Aviary.SectionAccess.given?(id, :daily_wire)
+  def allowed?(_), do: false
 
   def episodes(user, show, cursor \\ nil) do
     with :ok <- authorize(user),

@@ -7,7 +7,7 @@ defmodule Aviary.Accounts do
 
   import Ecto.Query
 
-  alias Aviary.{Deletions, Jellyfin, Library, Radarr, Repo, Sonarr}
+  alias Aviary.{Deletions, Jellyfin, Library, Radarr, Repo, SectionAccess, Sonarr}
   alias Aviary.DailyWire.Progress
   alias Aviary.Library.UserBackfill
   alias Aviary.Preferences.UserSetting
@@ -33,7 +33,7 @@ defmodule Aviary.Accounts do
     end
   end
 
-  def add(acting_user, username, password) do
+  def add(acting_user, username, password, section_access \\ SectionAccess.none()) do
     username = String.trim(username)
 
     with {:ok, server} <- authorize(acting_user),
@@ -43,6 +43,7 @@ defmodule Aviary.Accounts do
          {:ok, account} <- Jellyfin.create_account(username, password, server) do
       case set_up_like_the_rest_of_the_household(account, server) do
         :ok ->
+          SectionAccess.give(account["Id"], section_access)
           {:ok, to_member(account)}
 
         error ->
@@ -72,6 +73,12 @@ defmodule Aviary.Accounts do
     end
   end
 
+  def give_sections(acting_user, account_id, section_access) do
+    with {:ok, _server} <- authorize(acting_user) do
+      SectionAccess.give(account_id, section_access)
+    end
+  end
+
   def remove(acting_user, account_id) do
     with {:ok, server} <- authorize(acting_user),
          :ok <- require_someone_else(acting_user, account_id),
@@ -89,7 +96,12 @@ defmodule Aviary.Accounts do
   defp administrator?(account), do: get_in(account, ["Policy", "IsAdministrator"]) == true
 
   defp to_member(account) do
-    %{id: account["Id"], username: account["Name"], manager?: administrator?(account)}
+    %{
+      id: account["Id"],
+      username: account["Name"],
+      manager?: administrator?(account),
+      section_access: SectionAccess.of(account["Id"])
+    }
   end
 
   defp require_present(text, reason) do
@@ -153,6 +165,7 @@ defmodule Aviary.Accounts do
     )
 
     Repo.delete_all(from(p in Progress, where: p.user_id == ^account_id))
+    SectionAccess.forget(account_id)
     Repo.delete_all(from(d in Dismissal, where: d.user_id == ^account_id))
 
     Repo.delete_all(

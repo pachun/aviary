@@ -49,14 +49,16 @@ defmodule Aviary.Nav do
         15_000
       )
 
+    live_allowed = Aviary.Live.allowed?(user)
+
     %{
       discover: true,
       search: true,
       home: home_items != [] or upcoming != [] or recs != [],
       shows: shows != [],
       movies: movies != [],
-      nhl: live_offered,
-      something_live_today: live_events != [],
+      nhl: live_allowed and live_offered,
+      something_live_today: live_allowed and live_events != [],
       daily_wire: Aviary.Series.allowed?(user)
     }
   end

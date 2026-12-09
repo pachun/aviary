@@ -25,6 +25,13 @@ defmodule Aviary.Live do
   def sports?, do: Sections.live() == nil
 
   @doc """
+  Whether this user may open the section. The NHL schedule is given to
+  accounts one at a time; a server's own section is open to everyone.
+  """
+  def allowed?(%{id: id}), do: not sports?() or Aviary.SectionAccess.given?(id, :nhl)
+  def allowed?(_), do: false
+
+  @doc """
   Whether the section has anything to open. The NHL schedule always
   does, since its standings and team pages are there on a day with no
   games; a server's own section does only while it lists an event.

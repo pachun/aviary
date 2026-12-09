@@ -28,6 +28,14 @@ defmodule AviaryWeb.API.NhlController do
       else: conn |> put_status(:not_found) |> json(%{error: "not_found"}) |> halt()
   end
 
+  plug :open_only_to_accounts_given_the_nhl when action in [:standings, :teams, :team, :logo]
+
+  defp open_only_to_accounts_given_the_nhl(conn, _options) do
+    if Aviary.Live.allowed?(conn.assigns.current_user),
+      do: conn,
+      else: conn |> put_status(:forbidden) |> json(%{error: "forbidden"}) |> halt()
+  end
+
   def standings(conn, _params) do
     case Aviary.Nhl.Standings.divisions() do
       {:ok, divisions} ->

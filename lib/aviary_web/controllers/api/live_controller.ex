@@ -8,6 +8,14 @@ defmodule AviaryWeb.API.LiveController do
   """
   use AviaryWeb, :controller
 
+  plug :open_only_to_accounts_given_the_section
+
+  defp open_only_to_accounts_given_the_section(conn, _options) do
+    if Aviary.Live.allowed?(conn.assigns.current_user),
+      do: conn,
+      else: conn |> put_status(:forbidden) |> json(%{error: "forbidden"}) |> halt()
+  end
+
   def events(conn, _params) do
     json(conn, %{events: Enum.map(Aviary.Live.events(), &serialize_event/1)})
   end

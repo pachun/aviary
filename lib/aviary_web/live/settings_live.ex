@@ -17,6 +17,7 @@ defmodule AviaryWeb.SettingsLive do
 
   alias Aviary.Accounts
   alias Aviary.Preferences
+  alias Aviary.SectionAccess
   alias Aviary.Storage
 
   @palette_size 6
@@ -50,6 +51,7 @@ defmodule AviaryWeb.SettingsLive do
        tank_bytes: tank_bytes,
        subtitles_default: Preferences.subtitles_default?(current.id),
        accounts: accounts_managed_by(current),
+       sections_to_give: SectionAccess.sections_to_give(),
        open_account_form: nil,
        account_error: nil
      )}
@@ -81,7 +83,10 @@ defmodule AviaryWeb.SettingsLive do
   end
 
   def handle_event("add_account", %{"account" => entered}, socket) do
-    case Accounts.add(socket.assigns.current_user, entered["username"], entered["password"]) do
+    manager = socket.assigns.current_user
+    section_access = section_access_entered(socket, entered, SectionAccess.none())
+
+    case Accounts.add(manager, entered["username"], entered["password"], section_access) do
       {:ok, added} ->
         {:noreply, socket |> show_accounts_again() |> put_flash(:info, "Added #{added.username}")}
 
@@ -98,7 +103,13 @@ defmodule AviaryWeb.SettingsLive do
 
     with %{} <- account || {:error, :not_found},
          :ok <- rename_if_changed(manager, account, username),
-         :ok <- change_password_if_entered(manager, account, new_password) do
+         :ok <- change_password_if_entered(manager, account, new_password),
+         :ok <-
+           Accounts.give_sections(
+             manager,
+             account.id,
+             section_access_entered(socket, entered, account.section_access)
+           ) do
       {:noreply,
        socket
        |> show_accounts_again()
@@ -134,6 +145,12 @@ defmodule AviaryWeb.SettingsLive do
 
   defp change_password_if_entered(manager, account, new_password),
     do: Accounts.change_password(manager, account.id, new_password)
+
+  defp section_access_entered(socket, entered, section_access_before) do
+    Enum.reduce(socket.assigns.sections_to_give, section_access_before, fn %{key: key}, given ->
+      Map.put(given, key, entered[Atom.to_string(key)] == "true")
+    end)
+  end
 
   defp show_accounts_again(socket) do
     assign(socket,
@@ -272,6 +289,7 @@ defmodule AviaryWeb.SettingsLive do
           <.section_block :if={@accounts} label="Household">
             <.household
               accounts={@accounts}
+              sections_to_give={@sections_to_give}
               open_account_form={@open_account_form}
               account_error={@account_error}
               current_user={@current_user}
@@ -367,6 +385,7 @@ defmodule AviaryWeb.SettingsLive do
   end
 
   attr :accounts, :list, required: true
+  attr :sections_to_give, :list, required: true
   attr :open_account_form, :any, required: true
   attr :account_error, :any, required: true
   attr :current_user, :map, required: true
@@ -426,6 +445,8 @@ defmodule AviaryWeb.SettingsLive do
           <input type="hidden" name="account[id]" value={account.id} />
           <.account_fields
             username={account.username}
+            sections_to_give={@sections_to_give}
+            section_access={account.section_access}
             password_label="New password"
             password_hint="Leave blank to keep the current one"
             password_required={false}
@@ -457,6 +478,8 @@ defmodule AviaryWeb.SettingsLive do
     >
       <.account_fields
         username=""
+        sections_to_give={@sections_to_give}
+        section_access={SectionAccess.none()}
         password_label="Password"
         password_hint="They sign in with this"
         password_required
@@ -468,6 +491,8 @@ defmodule AviaryWeb.SettingsLive do
   end
 
   attr :username, :string, required: true
+  attr :sections_to_give, :list, required: true
+  attr :section_access, :map, required: true
   attr :password_label, :string, required: true
   attr :password_hint, :string, required: true
   attr :password_required, :boolean, required: true
@@ -503,6 +528,27 @@ defmodule AviaryWeb.SettingsLive do
         class={account_input_class()}
       />
     </label>
+    <div :if={@sections_to_give != []} class="mt-1 flex flex-col gap-3">
+      <span class="text-muted text-[0.8rem]">Can watch</span>
+      <label
+        :for={section <- @sections_to_give}
+        class="flex items-center gap-3 cursor-pointer select-none"
+      >
+        <input
+          type="checkbox"
+          role="switch"
+          name={"account[#{section.key}]"}
+          value="true"
+          checked={Map.fetch!(@section_access, section.key)}
+          class="peer sr-only"
+        />
+        <span class="relative inline-block w-9 h-5 bg-rule rounded-full shrink-0 peer-focus-visible:ring-2 peer-focus-visible:ring-oxblood/40 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-paper peer-checked:[&>span]:translate-x-4">
+          <span class="absolute top-0.5 left-0.5 size-4 rounded-full bg-oxblood transition-transform duration-200">
+          </span>
+        </span>
+        <span class="text-ink">{section.label}</span>
+      </label>
+    </div>
     <p :if={@error} role="alert" class="text-oxblood">{@error}</p>
     <div class="mt-1 flex items-center gap-5">
       <button

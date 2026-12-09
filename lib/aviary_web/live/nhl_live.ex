@@ -17,11 +17,22 @@ defmodule AviaryWeb.NhlLive do
   @views [{"games", "Games"}, {"standings", "Standings"}, {"teams", "Teams"}]
 
   def mount(_params, _session, socket) do
-    {:ok,
-     socket
-     |> assign(page_title: Aviary.Live.label(), watching_game: nil, sports: Aviary.Live.sports?())
-     |> assign(view: "games", divisions: :loading, teams: :loading, team: nil)
-     |> assign_games()}
+    if Aviary.Live.allowed?(socket.assigns.current_user) do
+      {:ok,
+       socket
+       |> assign(
+         page_title: Aviary.Live.label(),
+         watching_game: nil,
+         sports: Aviary.Live.sports?()
+       )
+       |> assign(view: "games", divisions: :loading, teams: :loading, team: nil)
+       |> assign_games()}
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, "#{Aviary.Live.label()} is not available for this account.")
+       |> push_navigate(to: ~p"/home")}
+    end
   end
 
   @only_with_the_nhl_schedule ["choose_view", "show_teams", "show_team"]
